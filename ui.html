@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potluck</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='white' stroke='%231d3fa6' stroke-width='5'/></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --enamel: light-dark(#fff, #14204a);
+  --ground: light-dark(#e6edf7, #0c1534);
+  --cobalt: light-dark(#1d3fa6, #9db8ff);
+  --ink: light-dark(#14235a, #e9eefc);
+  --soft: light-dark(#52608f, #a6b3da);
+  --line: light-dark(#c5d1e8, #2c3b70);
+  --bad: light-dark(#b3261e, #ff9d94);
+  --on-cobalt: light-dark(#fff, #0c1534);
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--ground); color: var(--ink);
+  font: 16px/1.5 ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif }
+main { max-width: 1120px; margin: auto; padding: 28px 24px 64px }
+h1, h2 { line-height: 1.15; margin: 0; font-weight: 700; text-wrap: balance }
+h1 { font-size: 40px; letter-spacing: -.02em }
+h2 { font-size: 21px }
+p { margin: 0 }
+.soft { color: var(--soft) }
+.small { font-size: 14px }
+.bad { color: var(--bad) }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.spread { justify-content: space-between }
+
+button, input, select, textarea { font: inherit; color: inherit; border-radius: 10px; border: 2px solid var(--line); background: var(--enamel); padding: 8px 14px; min-width: 0 }
+button { cursor: pointer; border-color: var(--cobalt); color: var(--cobalt); font-weight: 600 }
+button:hover { background: var(--ground) }
+button.main { background: var(--cobalt); color: var(--on-cobalt) }
+button.main:hover { filter: brightness(1.12) }
+button:disabled { opacity: .5; cursor: default }
+button.text { border: 0; padding: 4px 0; background: none; text-decoration: underline; text-underline-offset: 3px }
+:focus-visible { outline: 3px solid #e8a317; outline-offset: 2px }
+
+/* The table: each dish is as wide as the memory its device brings. */
+#table { display: flex; gap: 10px; margin: 24px 0 12px; min-height: 156px }
+.dish { flex: 1 1 0; min-width: 118px; position: relative; overflow: hidden; background: var(--enamel);
+  border: 5px solid var(--dish); border-radius: 26px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between }
+.dish .fill { position: absolute; inset: auto 0 0 0; background: var(--dish); opacity: .24; transition: height .5s ease }
+.dish > :not(.fill) { position: relative }
+.dish b { font-size: 18px; line-height: 1.2; overflow-wrap: anywhere }
+.dish .gb { font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums }
+@media (prefers-reduced-motion: reduce) { .dish .fill { transition: none } }
+
+section { background: var(--enamel); border-radius: 18px; padding: 22px 24px; margin-top: 20px }
+.cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start }
+.cols > div > section:first-child { margin-top: 20px }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 0 } #table { flex-direction: column } .dish { flex-basis: auto; min-height: 128px } #sub { margin-top: 12px } h1 { font-size: 32px } }
+
+.scroll { overflow-x: auto; margin-top: 14px }
+table { border-collapse: collapse; width: 100% }
+th { text-align: left; font-weight: 600; font-size: 14px; color: var(--soft); vertical-align: bottom }
+th, td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line) }
+tr:last-child td { border-bottom: 0 }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.best { display: inline-block; background: var(--cobalt); color: var(--on-cobalt); border-radius: 8px; padding: 2px 9px; margin-left: -9px; font-weight: 700 }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--dish); margin-right: 8px }
+
+#chat { display: flex; flex-direction: column; gap: 14px; max-height: 440px; overflow-y: auto; margin: 16px 0 }
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch }
+.msg.me { align-self: flex-end; background: var(--ground); border-radius: 14px 14px 4px 14px; padding: 8px 14px }
+form { display: flex; gap: 10px }
+form > input, form > textarea { flex: 1 }
+textarea { resize: vertical; min-height: 46px }
+label { display: block; font-weight: 600; margin-bottom: 6px }
+code { font-size: 14px; overflow-wrap: anywhere; user-select: all }
+#code { font-size: clamp(17px, 5.2vw, 24px); font-weight: 700; letter-spacing: .02em; font-family: inherit; white-space: nowrap }
+.item { padding: 12px 0; border-bottom: 1px solid var(--line) }
+.item:last-child { border-bottom: 0; padding-bottom: 0 }
+.item b { overflow-wrap: anywhere }
+dialog { border: 0; border-radius: 20px; padding: 26px; width: min(480px, calc(100vw - 32px)); background: var(--enamel); color: var(--ink) }
+dialog::backdrop { background: #0c1534aa }
+dialog section { padding: 0; margin-top: 22px }
+#notice:not(:empty) { margin-top: 16px; padding: 12px 16px; border: 2px solid var(--bad); border-radius: 12px; background: var(--enamel) }
+</style>
+
+<main>
+  <div class="row spread">
+    <h1 id="headline">Potluck</h1>
+    <button class="main" id="openAdd">Add a device</button>
+  </div>
+  <p id="sub" class="soft"></p>
+  <div id="notice" role="alert"></div>
+  <div id="table" aria-label="Memory each device offers"></div>
+
+  <div class="cols">
+    <div>
+      <section>
+        <h2>Ask something</h2>
+        <div class="row" style="margin-top:14px">
+          <select id="model" aria-label="Model"></select>
+          <span id="route" class="soft small" style="flex:1 1 220px"></span>
+        </div>
+        <div id="chat" aria-live="polite"></div>
+        <form id="ask">
+          <textarea id="prompt" rows="1" aria-label="Your message" placeholder="Type a message"></textarea>
+          <button class="main" id="send">Send</button>
+        </form>
+      </section>
+      <section>
+        <h2>What each device is best at</h2>
+        <p class="soft small">Predicted from each processor, using an everyday 2 GB chat model.</p>
+        <div class="scroll"><table id="strengths"></table></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <div class="row spread"><h2>Models</h2><button class="text" id="measure">Measure speeds</button></div>
+        <div id="models"></div>
+      </section>
+      <section>
+        <h2>Recent jobs</h2>
+        <div id="jobs"></div>
+      </section>
+      <section>
+        <h2>Use from other apps</h2>
+        <p class="small" style="margin-top:8px">Point any OpenAI-compatible app on this computer at the address below. Any API key works.</p>
+        <p style="margin-top:8px"><code id="api"></code></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="add" aria-labelledby="addTitle">
+  <div class="row spread"><h2 id="addTitle">Add a device</h2><button class="text" id="closeAdd">Close</button></div>
+  <section>
+    <p>Start Potluck on the other device and enter this join code there. Share it only with people you trust: it lets a device run jobs here and copy your models.</p>
+    <div class="row spread" style="margin-top:10px"><span id="code"></span><button class="text small" id="newCode">Make a new code</button></div>
+  </section>
+  <section>
+    <label for="joinCode">Or enter another device's code here</label>
+    <form id="join"><input id="joinCode" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-2345-WXYZ"><button>Join</button></form>
+    <p class="soft small" id="near" style="margin-top:8px"></p>
+  </section>
+  <section>
+    <label for="addr">Same code, but the device doesn't show up?</label>
+    <form id="byAddr"><input id="addr" autocomplete="off" placeholder="Its address, like 192.168.1.20"><button>Connect</button></form>
+  </section>
+  <p id="addMsg" role="status" class="small" style="margin-top:14px"></p>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id)
+const colors = ['#2f62d9', '#d9482b', '#dc9a12', '#2f9462', '#8a4fc4', '#1a94a8']
+const GB = b => b < 2 ** 30 ? Math.round(b / 2 ** 20) + ' MB' : (b / 2 ** 30).toFixed(1) + ' GB'
+const time = s => s < 0 ? 'Too big' : s < 0.95 ? '< 1 s' : s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min'
+let S, chat = [], sending = false
+
+// Everything on screen is built from text nodes: device and model names come
+// from other machines.
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props)
+  if (props.dish) e.style.setProperty('--dish', props.dish)
+  e.append(...kids.filter(k => k != null))
+  return e
+}
+// Redraw only on change, so focus and selection survive the refresh.
+const drawn = {}
+function draw(id, data, make) {
+  const key = JSON.stringify(data)
+  if (drawn[id] === key) return
+  drawn[id] = key
+  $(id).replaceChildren(...[make()].flat())
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body && { method: 'POST', body: JSON.stringify(body) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error?.message || 'Something went wrong')
+  return j
+}
+
+// ponytail: bold is the only formatting shown; add a Markdown library if replies need tables or code blocks.
+const rich = t => t.split(/\*\*(.+?)\*\*/).map((s, i) => i % 2 ? el('strong', {}, s) : s)
+
+function notice(...kids) { $('notice').replaceChildren(...kids) }
+
+async function refresh() {
+  try { S = await api('/api/state') } catch {
+    $('sub').textContent = 'Potluck has stopped on this computer. Start it again to reconnect.'
+    return
+  }
+  // Colour follows the device, not its position in the list.
+  const byId = [...S.nodes].sort((a, b) => a.id < b.id ? -1 : 1)
+  S.nodes.forEach(n => { n.color = colors[byId.indexOf(byId.find(x => x.id === n.id)) % colors.length]; n.label = n.name + (n.id === S.self ? ' (this one)' : '') })
+  const total = S.nodes.reduce((t, n) => t + n.cap, 0), many = S.nodes.length
+  $('headline').textContent = many === 1 ? `${GB(total)} on the table` : `${many} devices, ${GB(total)} on the table`
+  $('sub').textContent = many === 1 ? 'Only this device so far. Add another on the same Wi-Fi to share the work.' : 'Each dish shows the memory that device brings, and fills up as models load.'
+  drawTable(); drawEngine(); drawStrengths(); drawModels(); drawJobs(); drawRoute()
+  $('code').textContent = S.code
+  $('api').textContent = `http://localhost:${S.port}/v1`
+  $('near').textContent = S.nearby.length ? `Nearby, with a different code: ${S.nearby.map(n => n.name).join(', ')}` : ''
+}
+
+function drawTable() {
+  const view = S.nodes.map(n => {
+    const mine = n.loaded.map(l => l.model)
+    const used = n.lent ? 1 : Math.min(1, n.loaded.reduce((t, l) => t + (l.split?.length ? n.cap : l.need), 0) / n.cap)
+    const loading = n.loaded.some(l => !l.ready)
+    const state = !n.engine ? (n.id === S.self && !S.probed ? 'Checking its hardware' : 'Needs the AI engine') : n.lent ? 'Sharing its memory' : loading ? 'Loading a model' : n.inflight ? `Working on ${n.inflight} ${n.inflight > 1 ? 'jobs' : 'job'}` : mine.length ? 'Ready' : 'Nothing loaded'
+    return { id: n.id, label: n.label, color: n.color, cap: n.cap, used, state, title: mine.join(', ') }
+  })
+  draw('table', view, () => view.map(n => {
+    const d = el('div', { className: 'dish', dish: n.color, title: n.title },
+      el('div', { className: 'fill', style: `height:${n.used * 100}%` }),
+      el('div', {}, el('b', {}, n.label), el('div', { className: 'small' }, n.state)),
+      el('div', { className: 'gb' }, GB(n.cap)))
+    d.style.setProperty('--dish', n.color)
+    d.style.flexGrow = n.cap / 2 ** 30
+    return d
+  }))
+}
+
+function drawEngine() {
+  const me = S.nodes.find(n => n.id === S.self)
+  if (me.engine) return $('notice').dataset.kind === 'engine' && (delete $('notice').dataset.kind, notice())
+  if (!S.probed || $('notice').dataset.kind === 'engine') return
+  $('notice').dataset.kind = 'engine'
+  const msg = el('p', { className: 'small', style: 'margin-top:6px' }, 'Downloads the official llama.cpp build from GitHub (18 to 31 MB) into Potluck\'s own folder.')
+  const b = el('button', { className: 'main', onclick: async () => {
+    b.disabled = true; b.textContent = 'Installing'
+    try { await api('/api/install', {}); await refresh() } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = 'Install the AI engine' }
+  } }, 'Install the AI engine')
+  notice(el('div', { className: 'row spread' }, el('b', {}, 'This device can\'t run models yet'), b), msg)
+}
+
+// Highlight near-ties too, and nothing when every device is equal.
+function isBest(s, id) {
+  const top = s.secs[s.best] * 1.05, good = x => s.secs[x] >= 0 && s.secs[x] <= top
+  return good(id) && !Object.keys(s.secs).every(good)
+}
+
+function drawStrengths() {
+  const view = [S.nodes.map(n => [n.id, n.label, n.color, n.hw.gpus?.[0] || n.hw.cpu]), S.strengths]
+  draw('strengths', view, () => [
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Device'), ...S.strengths.map(s => el('th', { scope: 'col' }, s.label)))),
+    el('tbody', {}, ...S.nodes.map(n => {
+      const p = n.hw.gpus?.[0] || n.hw.cpu
+      return el('tr', {},
+        el('td', {}, el('span', { className: 'dot', dish: n.color }), el('b', {}, n.label), el('div', { className: 'soft small' }, `${p.name}, ${p.kind}`)),
+        ...S.strengths.map(s => el('td', { className: 'num' },
+          el('span', { className: isBest(s, n.id) ? 'best' : '' }, time(s.secs[n.id])))))
+    }))])
+}
+
+function drawModels() {
+  const names = S.models.filter(m => m.kind === 'chat').map(m => m.name)
+  const keep = $('model').value
+  draw('model', names, () => names.length ? [el('option', { value: 'auto' }, 'Best available model'), ...names.map(n => el('option', { value: n }, n))] : el('option', { value: 'auto' }, 'No chat models yet'))
+  if (names.includes(keep)) $('model').value = keep
+  $('measure').hidden = !names.length
+
+  const view = S.models.map(m => ({ m: [m.name, m.kind, m.bytes, m.on], n: S.nodes.map(n => [n.id, n.label, n.pulls[m.name], n.perf[m.name]]) }))
+  draw('models', [view, S.modelsDir], () => [...S.models.map(m => {
+    const lines = S.nodes.map(n => {
+      const name = el('span', { style: 'flex:1' }, el('span', { className: 'dot', dish: n.color }), n.label)
+      const pf = n.perf[m.name]
+      const right = m.on.includes(n.id) ? el('span', { className: 'soft' }, pf?.write ? `${Math.round(pf.write)} tokens/s` : 'Has it')
+        : m.name in n.pulls ? el('span', { className: 'soft' }, `Copying, ${Math.round(n.pulls[m.name] * 100)}%`)
+        : el('button', { className: 'text', ariaLabel: `Copy ${m.name} to ${n.name}`, onclick: ev => { ev.target.disabled = true; api('/api/copy', { model: m.name, to: n.id }).then(refresh, e => { ev.target.replaceWith(el('span', { className: 'bad' }, e.message)) }) } }, 'Copy here')
+      return el('div', { className: 'row small', style: 'margin-top:4px' }, name, right)
+    })
+    return el('div', { className: 'item' }, el('b', {}, m.name), el('div', { className: 'soft small' }, `${m.kind === 'chat' ? 'Chat' : 'Search and embeddings'}, ${GB(m.bytes)}`), ...lines)
+  }), el('div', { className: 'item small' }, S.models.length ? 'Add more: ' : 'Add your first model: ', 'put .gguf files in ', el('code', {}, S.modelsDir))])
+}
+
+function drawJobs() {
+  const jobs = (S.jobs || []).slice(0, 6)
+  draw('jobs', jobs, () => jobs.length ? jobs.map(j => el('div', { className: 'item small' },
+    j.error ? el('span', { className: 'bad' }, j.error) : el('span', {}, el('b', {}, j.by), ` finished ${j.kind === 'chat' ? 'a chat reply' : 'a search index batch'} in ${j.secs.toFixed(1)} s`),
+    el('div', { className: 'soft' }, j.model))) : el('p', { className: 'soft small', style: 'margin-top:8px' }, 'Jobs appear here with the device that did them.'))
+}
+
+function drawRoute() {
+  const pick = $('model').value
+  const m = S.models.find(m => m.name === pick)
+  if (!S.models.some(m => m.kind === 'chat')) return $('route').textContent = 'Add a chat model to begin.'
+  if (!m) return $('route').textContent = 'The largest model that fits on one device.'
+  const c = m.plan[0]
+  $('route').textContent = c?.ok ? (c.split ? `Will be ${c.why}. Slower, but it fits.` : `Goes to ${c.name}: ${c.why}.`) : `Can't run right now. ${m.plan.map(p => `${p.name} ${p.why}`).join('; ')}.`
+}
+
+$('model').onchange = drawRoute
+$('prompt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ask').requestSubmit() } }
+$('ask').onsubmit = async e => {
+  e.preventDefault()
+  const text = $('prompt').value.trim()
+  if (!text || sending) return
+  sending = $('send').disabled = true
+  $('prompt').value = ''
+  chat.push({ role: 'user', content: text })
+  const out = el('div', { className: 'msg' }, 'Thinking'), by = el('div', { className: 'soft small' })
+  $('chat').append(el('div', { className: 'msg me' }, text), el('div', {}, out, by))
+  $('chat').scrollTop = 1e9
+  let got = ''
+  const start = performance.now()
+  try {
+    const r = await fetch('/v1/chat/completions', { method: 'POST', body: JSON.stringify({ model: $('model').value, messages: chat, stream: true }) })
+    if (!r.ok) throw new Error((await r.json()).error.message)
+    by.textContent = `${decodeURIComponent(r.headers.get('X-Potluck-Device'))} is answering: ${decodeURIComponent(r.headers.get('X-Potluck-Why'))}`
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      const lines = (buf + value).split('\n')
+      buf = lines.pop()
+      for (const l of lines) {
+        if (!l.startsWith('data: ') || l.includes('[DONE]')) continue
+        const j = JSON.parse(l.slice(6))
+        if (j.error) throw new Error(j.error.message)
+        got += j.choices?.[0]?.delta?.content || ''
+      }
+      if (got) out.replaceChildren(...rich(got))
+      $('chat').scrollTop = 1e9
+    }
+    if (!got) out.textContent = 'The model returned an empty reply.'
+    by.textContent = `${decodeURIComponent(r.headers.get('X-Potluck-Device'))} answered in ${((performance.now() - start) / 1000).toFixed(1)} s`
+  } catch (err) {
+    if (!got) out.remove()
+    by.className = 'bad small'
+    by.textContent = `The reply stopped: ${err.message}`
+  }
+  got ? chat.push({ role: 'assistant', content: got }) : chat.pop()
+  sending = $('send').disabled = false
+  $('prompt').focus()
+  refresh()
+}
+
+$('measure').onclick = async () => {
+  const names = S.models.filter(m => m.kind === 'chat').map(m => m.name)
+  const pick = names.includes($('model').value) ? [$('model').value] : names
+  $('measure').disabled = true; $('measure').textContent = 'Measuring'
+  let failed = ''
+  try { for (const model of pick) for (const r of await api('/api/measure', { model })) if (r.error) failed = `${r.name}: ${r.error}` } catch (e) { failed = e.message }
+  $('measure').disabled = false; $('measure').textContent = failed ? 'Measuring failed, try again' : 'Measure speeds'
+  $('measure').title = failed
+  refresh()
+}
+
+$('openAdd').onclick = () => { $('addMsg').textContent = ''; $('add').showModal() }
+$('closeAdd').onclick = () => $('add').close()
+const say = (t, bad) => { $('addMsg').textContent = t; $('addMsg').className = 'small' + (bad ? ' bad' : '') }
+$('join').onsubmit = async e => {
+  e.preventDefault()
+  try { await api('/api/join', { code: $('joinCode').value }); say('Joined. Devices with this code appear within a few seconds.'); $('joinCode').value = ''; refresh() } catch (err) { say(err.message, true) }
+}
+$('newCode').onclick = async () => {
+  if (!confirm('Make a new code? This device leaves its current group, and other devices need the new code to reconnect.')) return
+  try { await api('/api/join', { code: 'new' }); await refresh(); say('New code ready.') } catch (err) { say(err.message, true) }
+}
+$('byAddr').onsubmit = async e => {
+  e.preventDefault(); say('Connecting')
+  try { await api('/api/add', { addr: $('addr').value }); say('Connected.'); refresh() } catch (err) { say(err.message, true) }
+}
+
+refresh()
+setInterval(() => document.hidden || refresh(), 1500)
+</script>
+</html>
